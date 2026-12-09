@@ -1106,13 +1106,23 @@
             {
               NSDictionary *row;
               NSMutableDictionary *mutableRow;
-              NSArray *attrs;
+              NSArray *attrs, *fieldNames;
+              NSString *field;
+              int i;
 
               attrs = [channel describeResults: NO];
 
               while ((row = [channel fetchAttributes: attrs withZone: NULL]))
                 {
                   mutableRow = [row mutableCopy];
+                  fieldNames = [mutableRow allKeys];
+                  for (i = 0; i < [fieldNames count]; i++)
+                    {
+                      field = [fieldNames objectAtIndex: i];
+                      if ([field hasPrefix: @"c_"])
+                        [mutableRow setObject: [mutableRow objectForKey: field]
+                                       forKey: [field substringFromIndex: 2]];
+                    }
                   [mutableRow setObject: self forKey: @"source"];
                   [results addObject: mutableRow];
                   [mutableRow release];
@@ -1158,7 +1168,7 @@
           EOAdaptorContext *adaptorCtx;
           adaptorCtx = [channel adaptorContext];
           adaptor = [adaptorCtx adaptor];
-          sql = [NSMutableString stringWithFormat: @"SELECT c_name FROM %@ WHERE (", [_viewURL gcsTableName]];
+          sql = [NSMutableString stringWithFormat: @"SELECT * FROM %@ WHERE (", [_viewURL gcsTableName]];
 
           if (qualifier)
             [qualifier appendSQLToString: sql
@@ -1189,13 +1199,23 @@
             {
               NSDictionary *row;
               NSMutableDictionary *mutableRow;
-              NSArray *attrs;
+              NSArray *attrs, *fieldNames;
+              NSString *field;
+              int i;
 
               attrs = [channel describeResults: NO];
 
               while ((row = [channel fetchAttributes: attrs withZone: NULL]))
                 {
                   mutableRow = [row mutableCopy];
+                  fieldNames = [mutableRow allKeys];
+                  for (i = 0; i < [fieldNames count]; i++)
+                    {
+                      field = [fieldNames objectAtIndex: i];
+                      if ([field hasPrefix: @"c_"])
+                        [mutableRow setObject: [mutableRow objectForKey: field]
+                                       forKey: [field substringFromIndex: 2]];
+                    }
                   // [mutableRow setObject: self forKey: @"source"];
                   [results addObject: mutableRow];
                   [mutableRow release];
@@ -1205,8 +1225,9 @@
             [self errorWithFormat: @"could not run SQL '%@': %@", sql, ex];
           [cm releaseChannel: channel];
         }
-      [self errorWithFormat:@"failed to acquire channel for URL: %@",
-            [_viewURL absoluteString]];
+      else
+        [self errorWithFormat:@"failed to acquire channel for URL: %@",
+              [_viewURL absoluteString]];
     }
 
   return results;
